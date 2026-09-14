@@ -1,0 +1,324 @@
+.rom-root {
+  --rom-blush: #fdf2f4;
+  --rom-rose: #fce7f3;
+  --rom-deep: #881337;
+  --rom-ink: #4c0519;
+  min-height: 100dvh;
+  background: var(--rom-blush);
+  color: var(--rom-ink);
+  font-family: var(--font-rom-serif), Georgia, serif;
+}
+
+.rom-hero {
+  position: relative;
+  min-height: 72vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.rom-hero-img,
+.rom-hero-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rom-hero-placeholder {
+  background: linear-gradient(135deg, #fbcfe8 0%, #fdf2f4 50%, #fce7f3 100%);
+}
+
+.rom-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(76, 5, 25, 0.75) 0%, rgba(76, 5, 25, 0.2) 45%, transparent 100%);
+}
+
+.rom-hero-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 3rem 1.5rem 2.5rem;
+  max-width: 480px;
+  color: #fff;
+}
+
+.rom-micro {
+  font-family: system-ui, sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.rom-names {
+  font-size: clamp(2rem, 8vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0.75rem 0;
+}
+
+.rom-amp {
+  display: block;
+  font-style: italic;
+  font-size: 1.25rem;
+  opacity: 0.9;
+  margin: 0.25rem 0;
+}
+
+.rom-date {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-top: 0.5rem;
+}
+
+.rom-venue {
+  font-size: 0.875rem;
+  opacity: 0.9;
+  margin-top: 0.35rem;
+}
+
+.rom-main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.rom-section {
+  padding: 2rem 0;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.rom-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rom-title {
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  text-align: center;
+  color: var(--rom-deep);
+  margin-bottom: 1rem;
+}
+
+.rom-title.italic,
+.rom-title-sm.italic {
+  font-style: italic;
+}
+
+.rom-title-sm {
+  font-size: 1.125rem;
+  text-align: center;
+  color: var(--rom-deep);
+}
+
+.rom-body {
+  text-align: center;
+  line-height: 1.75;
+  color: #6b2940;
+  font-size: 0.9375rem;
+}
+
+.rom-body-sm {
+  text-align: center;
+  font-size: 0.875rem;
+  color: #6b2940;
+  line-height: 1.6;
+}
+
+.rom-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.rom-photo-wrap {
+  padding: 0.5rem 0 2rem;
+}
+
+.rom-photo {
+  width: 100%;
+  border-radius: 4px;
+  object-fit: cover;
+  max-height: 280px;
+  border: 1px solid rgba(136, 19, 55, 0.15);
+}
+
+.rom-program {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid rgba(136, 19, 55, 0.12);
+}
+
+.rom-program li {
+  display: flex;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(136, 19, 55, 0.08);
+  align-items: baseline;
+}
+
+.rom-program-time {
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--rom-deep);
+  min-width: 4rem;
+}
+
+.rom-program-label {
+  font-style: italic;
+}
+
+.rom-btn,
+.rom-rsvp-form .rom-btn {
+  display: inline-block;
+  font-family: system-ui, sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding: 0.65rem 1.5rem;
+  border: 1px solid var(--rom-deep);
+  border-radius: 999px;
+  color: var(--rom-deep);
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  margin: 0 auto;
+}
+
+.rom-details + .rom-btn,
+.rom-section > .rom-btn {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.rom-countdown {
+  text-align: center;
+}
+
+.rom-countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.rom-countdown-num {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  color: var(--rom-deep);
+  display: block;
+}
+
+.rom-countdown-item .rom-micro {
+  color: #9d174d;
+  margin-top: 0.25rem;
+}
+
+.rom-rsvp {
+  background: var(--rom-rose);
+  border-radius: 8px;
+  padding: 1.5rem !important;
+  margin-top: 1rem;
+}
+
+.rom-rsvp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.rom-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rom-field > span:first-child {
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #9d174d;
+}
+
+.rom-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(136, 19, 55, 0.25);
+  padding: 0.5rem 0;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--rom-ink);
+  outline: none;
+}
+
+.rom-radio-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.rom-radio {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid rgba(136, 19, 55, 0.25);
+  border-radius: 4px;
+  background: transparent;
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.rom-radio.is-on {
+  background: #fff;
+  border-color: var(--rom-deep);
+}
+
+.rom-error {
+  color: #b91c1c;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.rom-rsvp-success {
+  text-align: center;
+  padding: 1.5rem 0;
+}
+
+.rom-footer {
+  text-align: center;
+  padding: 2rem 0 0;
+  opacity: 0.5;
+}
+
+.rom-music-btn {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 70;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(136, 19, 55, 0.65);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}

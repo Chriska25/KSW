@@ -30,8 +30,22 @@ import {
   InvitationPracticalFields,
   summarizePracticalInfo,
 } from '@/components/invitations/invitation-practical-fields';
-import { isSaveTheDateTemplate } from '@/lib/invitation-types';
-import { getTemplateCatalogItem } from '@/lib/invitation-template-catalog';
+import {
+  isDigitalInvitationTemplate,
+  isPrestigeTemplate,
+  isRomanceTemplate,
+  isSaveTheDateTemplate,
+} from '@/lib/invitation-types';
+import {
+  getDefaultTemplateForEvent,
+  getTemplateCatalogItem,
+  isTemplateAllowedForEvent,
+} from '@/lib/invitation-template-catalog';
+import { InvitationMediaField } from '@/components/invitations/invitation-media-field';
+import {
+  clearInvitationImageLocally,
+  storeInvitationImageLocally,
+} from '@/lib/invitation-local-media';
 import {
   subscribeInvitationService,
   uploadInvitationImageForSession,
@@ -70,7 +84,16 @@ export function InvitationSubscribeWizard({
 
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<InvitationDraft>(EMPTY_INVITATION_DRAFT);
-  const [uploading, setUploading] = useState<'cover' | 'logo' | 'gallery' | null>(null);
+  const [uploading, setUploading] = useState<
+    | 'cover'
+    | 'logo'
+    | 'gallery'
+    | 'scratchImageUrl'
+    | 'eleganzaVenuePhotoUrl'
+    | 'eleganzaCelebrationPhotoUrl'
+    | null
+  >(null);
+  const DRAFT_MEDIA_SCOPE = 'subscribe-draft';
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [showAuthGate, setShowAuthGate] = useState(false);
@@ -150,11 +173,40 @@ export function InvitationSubscribeWizard({
     setStep((s) => Math.max(1, s - 1));
   };
 
+  type DraftPhotoField =
+    | 'scratchImageUrl'
+    | 'eleganzaVenuePhotoUrl'
+    | 'eleganzaCelebrationPhotoUrl';
+
+  const handleDraftPhoto = async (file: File, field: DraftPhotoField) => {
+    setError('');
+    setUploading(field);
+    try {
+      let url: string;
+      try {
+        url = await uploadInvitationImageForSession(file, authenticated);
+      } catch {
+        url = await storeInvitationImageLocally(DRAFT_MEDIA_SCOPE, field, file);
+      }
+      patchDraft({ [field]: url });
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Échec de l\'import photo.'));
+    } finally {
+      setUploading(null);
+    }
+  };
+
   const handleImageUpload = async (file: File, kind: 'cover' | 'logo' | 'gallery') => {
     setError('');
     setUploading(kind);
     try {
-      const url = await uploadInvitationImageForSession(file, authenticated);
+      let url: string;
+      try {
+        url = await uploadInvitationImageForSession(file, authenticated);
+      } catch {
+        const localField = kind === 'cover' ? 'coverUrl' : kind === 'logo' ? 'logoUrl' : `gallery-${Date.now()}`;
+        url = await storeInvitationImageLocally(DRAFT_MEDIA_SCOPE, localField, file);
+      }
       if (kind === 'cover') patchDraft({ coverUrl: url });
       else if (kind === 'logo') patchDraft({ logoUrl: url });
       else {
@@ -236,7 +288,14 @@ export function InvitationSubscribeWizard({
                 <label className="text-muted-foreground block mb-1">Type d&apos;événement</label>
                 <select
                   value={draft.eventType}
-                  onChange={(e) => patchDraft({ eventType: e.target.value as InvitationEventType })}
+                  onChange={(e) => {
+                    const eventType = e.target.value as InvitationEventType;
+                    const partial: Partial<InvitationDraft> = { eventType };
+                    if (!isTemplateAllowedForEvent(draft.templateKey, eventType)) {
+                      partial.templateKey = getDefaultTemplateForEvent(eventType);
+                    }
+                    patchDraft(partial);
+                  }}
                   className="w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground"
                 >
                   {EVENT_TYPE_OPTIONS.map((o) => (
@@ -273,7 +332,10 @@ export function InvitationSubscribeWizard({
                 uploading={uploading === 'cover'}
                 inputRef={coverInputRef}
                 onPick={(f) => void handleImageUpload(f, 'cover')}
-                onClear={() => patchDraft({ coverUrl: '' })}
+                onClear={() => {
+                  clearInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'coverUrl');
+                  patchDraft({ coverUrl: '' });
+                }}
               />
               <ImageUploadBlock
                 label="Logo (optionnel)"
@@ -281,7 +343,10 @@ export function InvitationSubscribeWizard({
                 uploading={uploading === 'logo'}
                 inputRef={logoInputRef}
                 onPick={(f) => void handleImageUpload(f, 'logo')}
-                onClear={() => patchDraft({ logoUrl: '' })}
+                onClear={() => {
+                  clearInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'logoUrl');
+                  patchDraft({ logoUrl: '' });
+                }}
                 compact
               />
               <GalleryBlock
@@ -297,25 +362,79 @@ export function InvitationSubscribeWizard({
               <div className="pt-4 border-t border-border space-y-4">
                 <InvitationTemplatePicker
                   variant="client"
+                  eventType={draft.eventType}
                   value={draft.templateKey}
                   onChange={(templateKey) => patchDraft({ templateKey })}
                   primaryColor={draft.primaryColor || '#d4af37'}
                   onPrimaryColorChange={(primaryColor) => patchDraft({ primaryColor })}
                 />
                 {isSaveTheDateTemplate(draft.templateKey) && (
-                  <div className="space-y-3 rounded-lg border border-[#7a89b0]/30 bg-[#eef2fb]/20 p-4">
+                  <div className="space-y-4 rounded-lg border border-[#7a89b0]/30 bg-[#eef2fb]/20 p-4">
                     <p className="text-xs text-muted-foreground">
-                      Options <strong className="text-foreground">Save the Date</strong> — vous pourrez les affiner avec le studio.
+                      Options <strong className="text-foreground">Save the Date</strong> — brouillon sauvegardé en local.
                     </p>
+                    <InvitationMediaField
+                      label="Photo sous la zone à gratter"
+                      hint="Révélée après grattage — sinon la couverture sera utilisée. JPG/PNG, ~2 Mo max en local."
+                      value={draft.scratchImageUrl}
+                      uploading={uploading === 'scratchImageUrl'}
+                      onPickFile={(f) => void handleDraftPhoto(f, 'scratchImageUrl')}
+                      onUrlChange={(url) => patchDraft({ scratchImageUrl: url })}
+                      onClear={() => {
+                        clearInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'scratchImageUrl');
+                        patchDraft({ scratchImageUrl: '' });
+                      }}
+                    />
                     <Field
-                      label="Musique d'ambiance (URL MP3, optionnel)"
+                      label="Musique d'ambiance (URL MP3/M4A, optionnel)"
                       value={draft.musicUrl}
                       onChange={(v) => patchDraft({ musicUrl: v })}
                     />
+                  </div>
+                )}
+                {(isRomanceTemplate(draft.templateKey) || isPrestigeTemplate(draft.templateKey)) && (
+                  <div className="space-y-3 rounded-lg border border-border bg-surface-muted/30 p-4">
+                    <p className="text-xs text-muted-foreground">
+                      Options <strong className="text-foreground">{getTemplateCatalogItem(draft.templateKey)?.label}</strong> — utilisez la couverture comme photo hero.
+                    </p>
                     <Field
-                      label="Photo sous la zone à gratter (URL, optionnel)"
-                      value={draft.scratchImageUrl}
-                      onChange={(v) => patchDraft({ scratchImageUrl: v })}
+                      label="Musique d'ambiance (URL MP3/M4A, optionnel)"
+                      value={draft.musicUrl}
+                      onChange={(v) => patchDraft({ musicUrl: v })}
+                    />
+                  </div>
+                )}
+                {isDigitalInvitationTemplate(draft.templateKey) && (
+                  <div className="space-y-4 rounded-lg border border-[#c9a88a]/30 bg-[#faf5f0]/10 p-4">
+                    <p className="text-xs text-muted-foreground">
+                      Options <strong className="text-foreground">Eleganza</strong> — photos et musique (brouillon sauvegardé en local).
+                    </p>
+                    <InvitationMediaField
+                      label="Photo lieu (When & Where)"
+                      value={draft.eleganzaVenuePhotoUrl}
+                      uploading={uploading === 'eleganzaVenuePhotoUrl'}
+                      onPickFile={(f) => void handleDraftPhoto(f, 'eleganzaVenuePhotoUrl')}
+                      onUrlChange={(url) => patchDraft({ eleganzaVenuePhotoUrl: url })}
+                      onClear={() => {
+                        clearInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'eleganzaVenuePhotoUrl');
+                        patchDraft({ eleganzaVenuePhotoUrl: '' });
+                      }}
+                    />
+                    <InvitationMediaField
+                      label="Photo célébrations"
+                      value={draft.eleganzaCelebrationPhotoUrl}
+                      uploading={uploading === 'eleganzaCelebrationPhotoUrl'}
+                      onPickFile={(f) => void handleDraftPhoto(f, 'eleganzaCelebrationPhotoUrl')}
+                      onUrlChange={(url) => patchDraft({ eleganzaCelebrationPhotoUrl: url })}
+                      onClear={() => {
+                        clearInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'eleganzaCelebrationPhotoUrl');
+                        patchDraft({ eleganzaCelebrationPhotoUrl: '' });
+                      }}
+                    />
+                    <Field
+                      label="Musique d'ambiance (URL MP3/M4A, optionnel)"
+                      value={draft.musicUrl}
+                      onChange={(v) => patchDraft({ musicUrl: v })}
                     />
                   </div>
                 )}
@@ -383,6 +502,10 @@ export function InvitationSubscribeWizard({
                   draft.coverUrl ? 'Couverture' : null,
                   draft.logoUrl ? 'Logo' : null,
                   draft.galleryUrls.length ? `${draft.galleryUrls.length} photo(s) galerie` : null,
+                  draft.scratchImageUrl ? 'Photo grattage' : null,
+                  draft.eleganzaVenuePhotoUrl ? 'Photo lieu Eleganza' : null,
+                  draft.eleganzaCelebrationPhotoUrl ? 'Photo célébrations' : null,
+                  draft.musicUrl ? 'Musique' : null,
                 ]
                   .filter(Boolean)
                   .join(', ') || 'Aucun (le studio pourra en ajouter)'}

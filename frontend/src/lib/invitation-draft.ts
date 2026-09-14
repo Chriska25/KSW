@@ -12,6 +12,9 @@ import {
   normalizeServiceOptions,
 } from '@/lib/invitation-types';
 import { DEFAULT_CLIENT_TEMPLATE } from '@/lib/invitation-template-catalog';
+import { loadInvitationImageLocally } from '@/lib/invitation-local-media';
+
+const DRAFT_MEDIA_SCOPE = 'subscribe-draft';
 
 export const INVITATION_DRAFT_KEY = 'studio_invitation_draft';
 export const INVITATION_PENDING_SUBMIT_KEY = 'studio_invitation_pending_submit';
@@ -36,8 +39,12 @@ export interface InvitationDraft {
   primaryColor: string;
   /** Save the Date — photo sous la zone à gratter (optionnel). */
   scratchImageUrl: string;
-  /** Save the Date — musique d'ambiance (optionnel). */
+  /** Save the Date / Eleganza — musique d'ambiance (optionnel). */
   musicUrl: string;
+  /** Eleganza — photo lieu (When & Where). */
+  eleganzaVenuePhotoUrl: string;
+  /** Eleganza — photo célébrations. */
+  eleganzaCelebrationPhotoUrl: string;
   phoneRequired: boolean;
   practicalInfo: InvitationPracticalInfo;
   serviceOptions: InvitationServiceOptions;
@@ -62,6 +69,8 @@ export const EMPTY_INVITATION_DRAFT: InvitationDraft = {
   primaryColor: '',
   scratchImageUrl: '',
   musicUrl: '',
+  eleganzaVenuePhotoUrl: '',
+  eleganzaCelebrationPhotoUrl: '',
   phoneRequired: false,
   practicalInfo: createEmptyPracticalInfo(),
   serviceOptions: createDefaultServiceOptions(),
@@ -88,6 +97,20 @@ export function loadInvitationDraft(): InvitationDraft | null {
       program: Array.isArray(parsed.program) ? parsed.program : [],
       practicalInfo: normalizePracticalInfo(parsed.practicalInfo),
       serviceOptions: normalizeServiceOptions(parsed.serviceOptions),
+      scratchImageUrl:
+        parsed.scratchImageUrl ||
+        loadInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'scratchImageUrl') ||
+        '',
+      eleganzaVenuePhotoUrl:
+        parsed.eleganzaVenuePhotoUrl ||
+        loadInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'eleganzaVenuePhotoUrl') ||
+        '',
+      eleganzaCelebrationPhotoUrl:
+        parsed.eleganzaCelebrationPhotoUrl ||
+        loadInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'eleganzaCelebrationPhotoUrl') ||
+        '',
+      coverUrl:
+        parsed.coverUrl || loadInvitationImageLocally(DRAFT_MEDIA_SCOPE, 'coverUrl') || '',
     };
   } catch {
     return null;
@@ -147,6 +170,12 @@ export function draftToSubscribePayload(draft: InvitationDraft) {
       ...(draft.primaryColor.trim() ? { primaryColor: draft.primaryColor.trim() } : {}),
       ...(draft.scratchImageUrl.trim() ? { scratchImageUrl: draft.scratchImageUrl.trim() } : {}),
       ...(draft.musicUrl.trim() ? { musicUrl: draft.musicUrl.trim() } : {}),
+      ...(draft.eleganzaVenuePhotoUrl.trim()
+        ? { eleganzaVenuePhotoUrl: draft.eleganzaVenuePhotoUrl.trim() }
+        : {}),
+      ...(draft.eleganzaCelebrationPhotoUrl.trim()
+        ? { eleganzaCelebrationPhotoUrl: draft.eleganzaCelebrationPhotoUrl.trim() }
+        : {}),
     },
   };
 }

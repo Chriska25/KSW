@@ -17,6 +17,8 @@ export type InvitationStatus =
 export type InvitationTemplateKey =
   | 'save-the-date'
   | 'invitation-digitale'
+  | 'invitation-romance'
+  | 'invitation-prestige'
   | 'elegant'
   | 'modern'
   | 'minimal'
@@ -37,8 +39,12 @@ export interface InvitationCustomization {
   backgroundStyle?: string;
   /** URL photo révélée sous la zone à gratter (sinon coverUrl). */
   scratchImageUrl?: string;
-  /** Lien MP3/M4A pour la musique d'ambiance (save-the-date). */
+  /** Lien MP3/M4A pour la musique d'ambiance (save-the-date, Eleganza). */
   musicUrl?: string;
+  /** Eleganza — photo section When & Where / Our Venue. */
+  eleganzaVenuePhotoUrl?: string;
+  /** Eleganza — photo section The Celebrations. */
+  eleganzaCelebrationPhotoUrl?: string;
   serviceOptions?: InvitationServiceOptions;
   practicalInfo?: InvitationPracticalInfo;
   /** Modèle PDF uploadé par l'admin pour génération avec QR. */
@@ -329,7 +335,9 @@ export const INVITATION_STATUS_OPTIONS: { value: InvitationStatus; label: string
 
 export const TEMPLATE_OPTIONS: { value: InvitationTemplateKey; label: string }[] = [
   { value: 'save-the-date', label: 'Save the Date (enveloppe)' },
-  { value: 'invitation-digitale', label: 'Invitation digitale' },
+  { value: 'invitation-digitale', label: 'Eleganza (double-porte)' },
+  { value: 'invitation-romance', label: 'Romance (rose)' },
+  { value: 'invitation-prestige', label: 'Prestige (noir & or)' },
   { value: 'elegant', label: 'Élégant (legacy)' },
   { value: 'modern', label: 'Moderne (legacy)' },
   { value: 'minimal', label: 'Minimaliste (legacy)' },
@@ -345,5 +353,8 @@ export {
   isClientSelectableTemplate,
   isDigitalInvitationTemplate,
   isExperienceTemplate,
+  isPrestigeTemplate,
+  isRomanceTemplate,
   isSaveTheDateTemplate,
+  isWeddingExperienceTemplate,
 } from '@/lib/invitation-template-catalog';

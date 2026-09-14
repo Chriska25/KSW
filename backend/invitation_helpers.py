@@ -35,6 +35,8 @@ INVITATION_STATUSES = {
 TEMPLATE_KEYS = (
     "save-the-date",
     "invitation-digitale",
+    "invitation-romance",
+    "invitation-prestige",
     "elegant",
     "modern",
     "minimal",

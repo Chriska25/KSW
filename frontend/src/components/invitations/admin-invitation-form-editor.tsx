@@ -9,15 +9,28 @@ import type { ElectronicInvitation, InvitationEventType, InvitationProgramItem, 
 import {
   EVENT_TYPE_OPTIONS,
   createDefaultServiceOptions,
+  isDigitalInvitationTemplate,
+  isPrestigeTemplate,
+  isRomanceTemplate,
   isSaveTheDateTemplate,
   normalizePracticalInfo,
   normalizeServiceOptions,
 } from '@/lib/invitation-types';
 import { InvitationProgramEditor } from '@/components/invitations/invitation-program-editor';
 import { InvitationTemplatePicker } from '@/components/invitations/invitation-template-picker';
+import { InvitationMediaField } from '@/components/invitations/invitation-media-field';
 import { InvitationPracticalFields } from '@/components/invitations/invitation-practical-fields';
 import { InvitationServiceOptionsEditor } from '@/components/invitations/invitation-service-options-editor';
 import { getApiErrorMessage } from '@/lib/api-error';
+import {
+  getDefaultTemplateForEvent,
+  isTemplateAllowedForEvent,
+} from '@/lib/invitation-template-catalog';
+import {
+  clearInvitationImageLocally,
+  storeInvitationImageLocally,
+} from '@/lib/invitation-local-media';
+import { uploadGuestInvitationImage } from '@/lib/client-invitations-api';
 
 interface AdminInvitationFormEditorProps {
   invitation: ElectronicInvitation;
@@ -41,6 +54,8 @@ interface FormState {
   primaryColor: string;
   scratchImageUrl: string;
   musicUrl: string;
+  eleganzaVenuePhotoUrl: string;
+  eleganzaCelebrationPhotoUrl: string;
   phoneRequired: boolean;
   practicalInfo: InvitationPracticalInfo;
   serviceOptions: InvitationServiceOptions;
@@ -63,6 +78,8 @@ function invitationToFormState(inv: ElectronicInvitation): FormState {
     primaryColor: inv.customization?.primaryColor || '',
     scratchImageUrl: inv.customization?.scratchImageUrl || '',
     musicUrl: inv.customization?.musicUrl || '',
+    eleganzaVenuePhotoUrl: inv.customization?.eleganzaVenuePhotoUrl || '',
+    eleganzaCelebrationPhotoUrl: inv.customization?.eleganzaCelebrationPhotoUrl || '',
     phoneRequired: Boolean(inv.phoneRequired),
     practicalInfo: normalizePracticalInfo(inv.customization?.practicalInfo),
     serviceOptions: normalizeServiceOptions(inv.customization?.serviceOptions ?? createDefaultServiceOptions()),
@@ -108,6 +125,12 @@ function formStateToPatch(state: FormState): Partial<ElectronicInvitation> {
       ...(state.primaryColor.trim() ? { primaryColor: state.primaryColor.trim() } : {}),
       ...(state.scratchImageUrl.trim() ? { scratchImageUrl: state.scratchImageUrl.trim() } : {}),
       ...(state.musicUrl.trim() ? { musicUrl: state.musicUrl.trim() } : {}),
+      ...(state.eleganzaVenuePhotoUrl.trim()
+        ? { eleganzaVenuePhotoUrl: state.eleganzaVenuePhotoUrl.trim() }
+        : {}),
+      ...(state.eleganzaCelebrationPhotoUrl.trim()
+        ? { eleganzaCelebrationPhotoUrl: state.eleganzaCelebrationPhotoUrl.trim() }
+        : {}),
     },
   };
 }
@@ -119,6 +142,8 @@ export function AdminInvitationFormEditor({
 }: AdminInvitationFormEditorProps) {
   const [open, setOpen] = useState(true);
   const [form, setForm] = useState<FormState>(() => invitationToFormState(invitation));
+  const [mediaUploading, setMediaUploading] = useState<string | null>(null);
+  const mediaScope = `admin-${invitation.id}`;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -128,6 +153,27 @@ export function AdminInvitationFormEditor({
   }, [invitation.id, invitation.updatedAt]);
 
   const patch = (partial: Partial<FormState>) => setForm((prev) => ({ ...prev, ...partial }));
+
+  const handleAdminPhoto = async (
+    file: File,
+    field: 'scratchImageUrl' | 'eleganzaVenuePhotoUrl' | 'eleganzaCelebrationPhotoUrl'
+  ) => {
+    setMediaUploading(field);
+    try {
+      let url: string;
+      try {
+        url = await uploadGuestInvitationImage(file);
+      } catch {
+        url = await storeInvitationImageLocally(mediaScope, field, file);
+        onToast('Photo enregistrée en local sur cet appareil', 'info');
+      }
+      patch({ [field]: url });
+    } catch (err: unknown) {
+      onToast(getApiErrorMessage(err, 'Import photo impossible.'), 'error');
+    } finally {
+      setMediaUploading(null);
+    }
+  };
 
   const handleReset = () => {
     setForm(invitationToFormState(invitation));
@@ -176,7 +222,14 @@ export function AdminInvitationFormEditor({
               <Field label="Type">
                 <select
                   value={form.eventType}
-                  onChange={(e) => patch({ eventType: e.target.value as InvitationEventType })}
+                  onChange={(e) => {
+                    const eventType = e.target.value as InvitationEventType;
+                    const partial: Partial<FormState> = { eventType };
+                    if (!isTemplateAllowedForEvent(form.templateKey, eventType)) {
+                      partial.templateKey = getDefaultTemplateForEvent(eventType);
+                    }
+                    patch(partial);
+                  }}
                   className="w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground text-sm"
                 >
                   {EVENT_TYPE_OPTIONS.map((o) => (
@@ -238,6 +291,7 @@ export function AdminInvitationFormEditor({
           <Section title="Modèle d'invitation">
             <InvitationTemplatePicker
               variant="admin"
+              eventType={form.eventType}
               value={form.templateKey}
               onChange={(templateKey) => patch({ templateKey })}
               primaryColor={form.primaryColor || '#d4af37'}
@@ -248,14 +302,18 @@ export function AdminInvitationFormEditor({
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Options du modèle <strong className="text-foreground">Save the Date</strong> (enveloppe + carte à gratter).
                 </p>
-                <Field label="Photo sous la zone à gratter (URL, optionnel)">
-                  <Input
-                    value={form.scratchImageUrl}
-                    onChange={(e) => patch({ scratchImageUrl: e.target.value })}
-                    placeholder="https://… ou laisser vide pour utiliser la couverture"
-                    className="bg-surface-muted text-xs"
-                  />
-                </Field>
+                <InvitationMediaField
+                  label="Photo sous la zone à gratter"
+                  hint="Révélée après grattage — téléversement serveur ou enregistrement local (~2 Mo max)."
+                  value={form.scratchImageUrl}
+                  uploading={mediaUploading === 'scratchImageUrl'}
+                  onPickFile={(f) => void handleAdminPhoto(f, 'scratchImageUrl')}
+                  onUrlChange={(url) => patch({ scratchImageUrl: url })}
+                  onClear={() => {
+                    clearInvitationImageLocally(mediaScope, 'scratchImageUrl');
+                    patch({ scratchImageUrl: '' });
+                  }}
+                />
                 <Field label="Musique d'ambiance (URL MP3/M4A, HTTPS)">
                   <Input
                     value={form.musicUrl}
@@ -265,6 +323,62 @@ export function AdminInvitationFormEditor({
                   />
                   <p className="text-[10px] text-muted-foreground mt-1.5">
                     L&apos;invité active la lecture via l&apos;icône volume (lecture au clic, boucle douce).
+                  </p>
+                </Field>
+              </div>
+            )}
+            {(isRomanceTemplate(form.templateKey) || isPrestigeTemplate(form.templateKey)) && (
+              <div className="mt-4 space-y-3 rounded-lg border border-border bg-surface-muted/30 p-4">
+                <p className="text-xs text-muted-foreground">
+                  Options <strong className="text-foreground">{form.templateKey === 'invitation-romance' ? 'Romance' : 'Prestige'}</strong> — photo hero via couverture.
+                </p>
+                <Field label="Musique d'ambiance (URL MP3/M4A, HTTPS)">
+                  <Input
+                    value={form.musicUrl}
+                    onChange={(e) => patch({ musicUrl: e.target.value })}
+                    placeholder="https://votre-cdn.com/musique.mp3"
+                    className="bg-surface-muted text-xs"
+                  />
+                </Field>
+              </div>
+            )}
+            {isDigitalInvitationTemplate(form.templateKey) && (
+              <div className="mt-4 space-y-4 rounded-lg border border-[#c9a88a]/40 bg-[#faf5f0]/10 p-4">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Options du modèle <strong className="text-foreground">Eleganza</strong> — photos des sections et musique d&apos;ambiance.
+                </p>
+                <InvitationMediaField
+                  label="Photo lieu (When & Where / Our Venue)"
+                  hint="JPG/PNG — téléversement serveur ou enregistrement local (~2 Mo max)."
+                  value={form.eleganzaVenuePhotoUrl}
+                  uploading={mediaUploading === 'eleganzaVenuePhotoUrl'}
+                  onPickFile={(f) => void handleAdminPhoto(f, 'eleganzaVenuePhotoUrl')}
+                  onUrlChange={(url) => patch({ eleganzaVenuePhotoUrl: url })}
+                  onClear={() => {
+                    clearInvitationImageLocally(mediaScope, 'eleganzaVenuePhotoUrl');
+                    patch({ eleganzaVenuePhotoUrl: '' });
+                  }}
+                />
+                <InvitationMediaField
+                  label="Photo célébrations (The Celebrations)"
+                  value={form.eleganzaCelebrationPhotoUrl}
+                  uploading={mediaUploading === 'eleganzaCelebrationPhotoUrl'}
+                  onPickFile={(f) => void handleAdminPhoto(f, 'eleganzaCelebrationPhotoUrl')}
+                  onUrlChange={(url) => patch({ eleganzaCelebrationPhotoUrl: url })}
+                  onClear={() => {
+                    clearInvitationImageLocally(mediaScope, 'eleganzaCelebrationPhotoUrl');
+                    patch({ eleganzaCelebrationPhotoUrl: '' });
+                  }}
+                />
+                <Field label="Musique d'ambiance (URL MP3/M4A, HTTPS)">
+                  <Input
+                    value={form.musicUrl}
+                    onChange={(e) => patch({ musicUrl: e.target.value })}
+                    placeholder="https://votre-cdn.com/musique-mariage.mp3"
+                    className="bg-surface-muted text-xs"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1.5">
+                    L&apos;invité active la lecture via l&apos;icône volume (préférence mémorisée en local).
                   </p>
                 </Field>
               </div>

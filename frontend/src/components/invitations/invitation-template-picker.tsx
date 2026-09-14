@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
-import type { InvitationTemplateKey } from '@/lib/invitation-types';
+import type { InvitationEventType, InvitationTemplateKey } from '@/lib/invitation-types';
 import {
   CLIENT_TEMPLATE_CATALOG,
+  getClientPickerTemplates,
   getTemplateCatalogItem,
   LEGACY_TEMPLATE_CATALOG,
 } from '@/lib/invitation-template-catalog';
@@ -13,9 +14,10 @@ import { cn } from '@/lib/utils';
 interface InvitationTemplatePickerProps {
   value: InvitationTemplateKey;
   onChange: (value: InvitationTemplateKey) => void;
+  eventType?: InvitationEventType;
   primaryColor?: string;
   onPrimaryColorChange?: (color: string) => void;
-  /** client = 2 modèles au choix ; admin = modèles + thèmes legacy */
+  /** client = modèles selon l'événement ; admin = modèles + thèmes legacy */
   variant?: 'client' | 'admin';
 }
 
@@ -89,27 +91,48 @@ function TemplateCard({
 export function InvitationTemplatePicker({
   value,
   onChange,
+  eventType = 'mariage',
   primaryColor,
   onPrimaryColorChange,
   variant = 'client',
 }: InvitationTemplatePickerProps) {
   const current = getTemplateCatalogItem(value);
-  const showLegacy = variant === 'admin';
   const legacySelected = LEGACY_TEMPLATE_CATALOG.some((t) => t.key === value);
+  const isWedding = eventType === 'mariage';
+  const primaryTemplates =
+    variant === 'client'
+      ? getClientPickerTemplates(eventType)
+      : isWedding
+        ? CLIENT_TEMPLATE_CATALOG
+        : LEGACY_TEMPLATE_CATALOG;
+  const showLegacySection = variant === 'admin' && isWedding;
 
   return (
     <div className="space-y-4">
       <div>
         <p className="text-zinc-200 font-medium text-sm">Modèle d&apos;invitation</p>
         <p className="text-muted-foreground text-xs mt-0.5">
-          {variant === 'client'
-            ? 'Choisissez l\'expérience proposée à vos invités.'
-            : 'Modèles clients ou thèmes legacy pour les anciennes invitations.'}
+          {variant === 'client' && isWedding
+            ? 'Modèles mariage — 4 expériences au choix.'
+            : variant === 'client'
+              ? 'Thèmes classiques pour votre type d\'événement.'
+              : 'Modèles mariage (si type Mariage) ou thèmes legacy.'}
         </p>
       </div>
 
-      <div className={cn('grid gap-3', variant === 'client' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2')}>
-        {CLIENT_TEMPLATE_CATALOG.map((item) => (
+      {!isWedding && variant === 'client' && (
+        <p className="text-xs text-amber-200/80 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2">
+          Les modèles <strong>Save the Date</strong> et <strong>Eleganza</strong> sont réservés aux mariages.
+        </p>
+      )}
+
+      <div
+        className={cn(
+          'grid gap-3',
+          primaryTemplates.length <= 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+        )}
+      >
+        {primaryTemplates.map((item) => (
           <TemplateCard
             key={item.key}
             selected={value === item.key}
@@ -124,7 +147,7 @@ export function InvitationTemplatePicker({
         ))}
       </div>
 
-      {showLegacy && (
+      {showLegacySection && (
         <details className="rounded-lg border border-border/60 bg-surface-muted/30 p-3" open={legacySelected}>
           <summary className="text-xs font-medium text-muted-foreground cursor-pointer select-none">
             Thèmes classiques (legacy)

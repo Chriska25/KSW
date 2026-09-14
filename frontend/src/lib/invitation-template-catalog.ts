@@ -1,4 +1,4 @@
-import type { InvitationTemplateKey } from '@/lib/invitation-types';
+import type { InvitationEventType, InvitationTemplateKey } from '@/lib/invitation-types';
 
 export interface InvitationTemplatePreview {
   gradient: string;
@@ -18,6 +18,8 @@ export interface InvitationTemplateCatalogItem {
   preview: InvitationTemplatePreview;
   supportsMusic?: boolean;
   supportsScratch?: boolean;
+  /** Si défini, le modèle n'est proposé que pour ces types d'événement. */
+  eventTypes?: InvitationEventType[];
 }
 
 /** Modèles d'expérience — catalogue officiel KSW Studio. */
@@ -38,21 +40,58 @@ export const INVITATION_TEMPLATE_CATALOG: InvitationTemplateCatalogItem[] = [
     },
     supportsMusic: true,
     supportsScratch: true,
+    eventTypes: ['mariage'],
   },
   {
     key: 'invitation-digitale',
-    label: 'Invitation digitale',
-    shortLabel: 'Élégante & complète',
+    label: 'Eleganza',
+    shortLabel: 'Double-porte botanique',
     description:
-      'Page d\'invitation raffinée avec photo hero, programme, galerie et formulaire RSVP intégré.',
-    features: ['Photo hero', 'Programme', 'Galerie', 'RSVP complet', 'Infos pratiques'],
+      'Faire-part digital de luxe : deux volets illustrés qui s\'ouvrent pour révéler une invitation long format botanique vintage.',
+    features: ['Portes interactives', 'Scroll illustré', 'Countdown', 'Programme', 'RSVP'],
     demoPath: '/invitation/demo/invitation-digitale',
     clientSelectable: true,
     preview: {
-      gradient: 'from-stone-950 via-zinc-900 to-amber-950/60',
-      accent: 'bg-amber-400',
-      border: 'border-amber-500/40',
+      gradient: 'from-[#f3e4e8] via-[#faf5f0] to-[#eccfd6]',
+      accent: 'bg-[#7d8f6f]',
+      border: 'border-[#c9a88a]/50',
     },
+    supportsMusic: true,
+    eventTypes: ['mariage'],
+  },
+  {
+    key: 'invitation-romance',
+    label: 'Romance',
+    shortLabel: 'Rose & romantique',
+    description:
+      'Hero photo plein écran, dégradé rose, histoire du couple, programme et RSVP — ambiance douce et élégante.',
+    features: ['Hero photo', 'Compte à rebours', 'Programme', 'RSVP', 'Musique'],
+    demoPath: '/invitation/demo/invitation-romance',
+    clientSelectable: true,
+    preview: {
+      gradient: 'from-rose-200 via-pink-100 to-rose-50',
+      accent: 'bg-rose-800',
+      border: 'border-rose-400/50',
+    },
+    supportsMusic: true,
+    eventTypes: ['mariage'],
+  },
+  {
+    key: 'invitation-prestige',
+    label: 'Prestige',
+    shortLabel: 'Noir & or',
+    description:
+      'Esthétique gala : monogramme, lignes dorées, cartes sombres et typographie luxe pour un mariage d\'exception.',
+    features: ['Monogramme', 'Compte à rebours', 'Programme', 'RSVP', 'Musique'],
+    demoPath: '/invitation/demo/invitation-prestige',
+    clientSelectable: true,
+    preview: {
+      gradient: 'from-zinc-950 via-black to-amber-950/40',
+      accent: 'bg-amber-400',
+      border: 'border-amber-500/45',
+    },
+    supportsMusic: true,
+    eventTypes: ['mariage'],
   },
 ];
 
@@ -147,6 +186,30 @@ export const LEGACY_TEMPLATE_CATALOG: InvitationTemplateCatalogItem[] = [
 export const CLIENT_TEMPLATE_CATALOG = INVITATION_TEMPLATE_CATALOG.filter((t) => t.clientSelectable);
 
 export const DEFAULT_CLIENT_TEMPLATE: InvitationTemplateKey = 'save-the-date';
+export const DEFAULT_NON_WEDDING_TEMPLATE: InvitationTemplateKey = 'elegant';
+
+export function isTemplateAllowedForEvent(
+  templateKey: string,
+  eventType: InvitationEventType
+): boolean {
+  const item = getTemplateCatalogItem(templateKey);
+  if (!item?.eventTypes?.length) return true;
+  return item.eventTypes.includes(eventType);
+}
+
+/** Modèles proposés au client selon le type d'événement. */
+export function getClientPickerTemplates(
+  eventType: InvitationEventType
+): InvitationTemplateCatalogItem[] {
+  if (eventType === 'mariage') {
+    return CLIENT_TEMPLATE_CATALOG;
+  }
+  return LEGACY_TEMPLATE_CATALOG;
+}
+
+export function getDefaultTemplateForEvent(eventType: InvitationEventType): InvitationTemplateKey {
+  return eventType === 'mariage' ? DEFAULT_CLIENT_TEMPLATE : DEFAULT_NON_WEDDING_TEMPLATE;
+}
 
 export function getTemplateCatalogItem(key: string): InvitationTemplateCatalogItem | undefined {
   return (
@@ -167,6 +230,23 @@ export function isDigitalInvitationTemplate(key: string): boolean {
   return key === 'invitation-digitale';
 }
 
+export function isRomanceTemplate(key: string): boolean {
+  return key === 'invitation-romance';
+}
+
+export function isPrestigeTemplate(key: string): boolean {
+  return key === 'invitation-prestige';
+}
+
+export function isWeddingExperienceTemplate(key: string): boolean {
+  return (
+    isSaveTheDateTemplate(key) ||
+    isDigitalInvitationTemplate(key) ||
+    isRomanceTemplate(key) ||
+    isPrestigeTemplate(key)
+  );
+}
+
 export function isExperienceTemplate(key: string): boolean {
-  return isSaveTheDateTemplate(key) || isDigitalInvitationTemplate(key);
+  return isWeddingExperienceTemplate(key);
 }

@@ -1,41 +1,59 @@
 'use client';
 
-import { PublicInvitationView } from '@/components/invitations/public-invitation-view';
+import { EleganzaExperience } from '@/components/invitations/eleganza/eleganza-experience';
 import type { PublicInvitation } from '@/lib/invitation-types';
 import { createDefaultServiceOptions } from '@/lib/invitation-types';
 
 const DEMO_INVITATION: PublicInvitation = {
-  organizerNames: 'Sophie & Antoine',
+  organizerNames: 'Isabella & Marco',
   eventType: 'mariage',
-  eventTypeLabel: 'Mariage',
-  eventDate: '2027-09-20',
-  eventTime: '16:00',
-  venue: 'Domaine des Oliviers',
-  address: '45 Chemin du Soleil, Aix-en-Provence',
+  eventTypeLabel: 'Wedding',
+  eventDate: '2027-09-12',
+  eventTime: '17:00',
+  venue: 'Villa Cipressi',
+  address: 'Lake Como, Italy',
   description:
-    'C\'est avec une immense joie que nous vous invitons à célébrer notre union. Votre présence compte énormément pour nous.',
-  coverUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=1200&h=800&fit=crop',
+    'Nestled among cypress trees and rose gardens, Villa Cipressi offers an unforgettable setting for our celebration of love.',
+  coverUrl:
+    'https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?w=800&h=500&fit=crop',
   galleryUrls: [
-    'https://images.unsplash.com/photo-1465495976277-4387d110b28f?w=600&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=600&h=400&fit=crop',
+    'https://images.unsplash.com/photo-1519167758481-83f29da85146?w=800&h=500&fit=crop',
+    'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=800&h=500&fit=crop',
   ],
-  dressCode: 'Tenue de soirée',
+  dressCode: 'Tuscan Garden Black Tie, Long gowns and tuxedos, Soft garden tones, Please avoid white',
   program: [
-    { time: '16:00', label: 'Cérémonie civile' },
-    { time: '17:30', label: 'Cocktail dans les jardins' },
-    { time: '20:00', label: 'Dîner & soirée dansante' },
+    { time: '5:30 PM', label: 'Welcome' },
+    { time: '6:00 PM', label: 'Ceremony' },
+    { time: '7:00 PM', label: 'Cocktail' },
+    { time: '9:00 PM', label: 'Dinner' },
+    { time: '11:30 PM', label: 'Dancing' },
   ],
+  extraInfo:
+    'Your presence is the greatest gift. If you wish to contribute to our new life together, we leave our details here.',
   templateKey: 'invitation-digitale',
   customization: {
-    primaryColor: '#d4af37',
+    musicUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+    eleganzaVenuePhotoUrl:
+      'https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?w=800&h=500&fit=crop',
+    eleganzaCelebrationPhotoUrl:
+      'https://images.unsplash.com/photo-1519167758481-83f29da85146?w=800&h=500&fit=crop',
+    practicalInfo: {
+      rsvpDeadline: '2027-04-01',
+      giftRegistry: 'IBAN IT60 X054 2811 1010 0000 0123 456',
+    },
+  },
+  practicalInfo: {
+    rsvpDeadline: '2027-04-01',
+    giftRegistry: 'IBAN IT60 X054 2811 1010 0000 0123 456',
   },
   serviceOptions: createDefaultServiceOptions(),
   phoneRequired: false,
   linkEffectiveActive: true,
   rsvpFormOpen: true,
+  rsvpDeadline: '2027-04-01',
 };
 
 /** Aperçu local — /invitation/demo/invitation-digitale */
-export default function InvitationDigitaleDemoPage() {
-  return <PublicInvitationView token="demo" invitation={DEMO_INVITATION} />;
+export default function EleganzaDemoPage() {
+  return <EleganzaExperience token="demo" invitation={DEMO_INVITATION} />;
 }

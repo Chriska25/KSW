@@ -28,6 +28,10 @@ export interface SubscribeInvitationPayload {
     serviceOptions?: InvitationServiceOptions;
     practicalInfo?: InvitationPracticalInfo;
     primaryColor?: string;
+    scratchImageUrl?: string;
+    musicUrl?: string;
+    eleganzaVenuePhotoUrl?: string;
+    eleganzaCelebrationPhotoUrl?: string;
   };
   templateKey?: InvitationTemplateKey;
   phoneRequired?: boolean;
