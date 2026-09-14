@@ -5,8 +5,10 @@ import { useParams } from 'next/navigation';
 import { LoadingState } from '@/components/common/loading-state';
 import { ErrorState } from '@/components/common/error-state';
 import { PublicInvitationView } from '@/components/invitations/public-invitation-view';
+import { SaveTheDateExperience } from '@/components/invitations/save-the-date/save-the-date-experience';
 import { fetchPublicInvitation } from '@/lib/invitation-public-api';
 import type { PublicInvitation } from '@/lib/invitation-types';
+import { isSaveTheDateTemplate } from '@/lib/invitation-types';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 export default function PublicInvitationPage() {
@@ -34,6 +36,10 @@ export default function PublicInvitationPage() {
         <ErrorState title="Invitation indisponible" message={error || 'Lien invalide.'} />
       </div>
     );
+  }
+
+  if (isSaveTheDateTemplate(invitation.templateKey)) {
+    return <SaveTheDateExperience token={token} invitation={invitation} />;
   }
 
   return <PublicInvitationView token={token} invitation={invitation} />;

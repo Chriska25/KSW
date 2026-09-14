@@ -15,6 +15,8 @@ export type InvitationStatus =
   | 'completed';
 
 export type InvitationTemplateKey =
+  | 'save-the-date'
+  | 'invitation-digitale'
   | 'elegant'
   | 'modern'
   | 'minimal'
@@ -33,6 +35,10 @@ export interface InvitationCustomization {
   primaryColor?: string;
   fontFamily?: string;
   backgroundStyle?: string;
+  /** URL photo révélée sous la zone à gratter (sinon coverUrl). */
+  scratchImageUrl?: string;
+  /** Lien MP3/M4A pour la musique d'ambiance (save-the-date). */
+  musicUrl?: string;
   serviceOptions?: InvitationServiceOptions;
   practicalInfo?: InvitationPracticalInfo;
   /** Modèle PDF uploadé par l'admin pour génération avec QR. */
@@ -322,10 +328,22 @@ export const INVITATION_STATUS_OPTIONS: { value: InvitationStatus; label: string
 ];
 
 export const TEMPLATE_OPTIONS: { value: InvitationTemplateKey; label: string }[] = [
-  { value: 'elegant', label: 'Élégant' },
-  { value: 'modern', label: 'Moderne' },
-  { value: 'minimal', label: 'Minimaliste' },
-  { value: 'romantic', label: 'Romantique' },
-  { value: 'premium', label: 'Premium' },
-  { value: 'classic', label: 'Classique' },
+  { value: 'save-the-date', label: 'Save the Date (enveloppe)' },
+  { value: 'invitation-digitale', label: 'Invitation digitale' },
+  { value: 'elegant', label: 'Élégant (legacy)' },
+  { value: 'modern', label: 'Moderne (legacy)' },
+  { value: 'minimal', label: 'Minimaliste (legacy)' },
+  { value: 'romantic', label: 'Romantique (legacy)' },
+  { value: 'premium', label: 'Premium (legacy)' },
+  { value: 'classic', label: 'Classique (legacy)' },
 ];
+
+export {
+  CLIENT_TEMPLATE_CATALOG,
+  DEFAULT_CLIENT_TEMPLATE,
+  getTemplateCatalogItem,
+  isClientSelectableTemplate,
+  isDigitalInvitationTemplate,
+  isExperienceTemplate,
+  isSaveTheDateTemplate,
+} from '@/lib/invitation-template-catalog';

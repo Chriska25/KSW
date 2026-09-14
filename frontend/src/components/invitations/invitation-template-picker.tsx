@@ -1,26 +1,89 @@
 'use client';
 
+import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
 import type { InvitationTemplateKey } from '@/lib/invitation-types';
-import { TEMPLATE_OPTIONS } from '@/lib/invitation-types';
+import {
+  CLIENT_TEMPLATE_CATALOG,
+  getTemplateCatalogItem,
+  LEGACY_TEMPLATE_CATALOG,
+} from '@/lib/invitation-template-catalog';
 import { cn } from '@/lib/utils';
-
-const TEMPLATE_PREVIEW: Record<
-  InvitationTemplateKey,
-  { gradient: string; accent: string; border: string }
-> = {
-  elegant: { gradient: 'from-zinc-900 to-zinc-950', accent: 'bg-amber-400', border: 'border-primary/30' },
-  modern: { gradient: 'from-slate-900 to-indigo-950', accent: 'bg-sky-400', border: 'border-sky-400/40' },
-  minimal: { gradient: 'from-zinc-900 to-zinc-900', accent: 'bg-zinc-100', border: 'border-zinc-600' },
-  romantic: { gradient: 'from-rose-950/80 to-zinc-950', accent: 'bg-rose-300', border: 'border-rose-400/40' },
-  premium: { gradient: 'from-black to-amber-950/40', accent: 'bg-amber-300', border: 'border-amber-500/50' },
-  classic: { gradient: 'from-stone-900 to-zinc-950', accent: 'bg-stone-200', border: 'border-stone-500/40' },
-};
 
 interface InvitationTemplatePickerProps {
   value: InvitationTemplateKey;
   onChange: (value: InvitationTemplateKey) => void;
   primaryColor?: string;
   onPrimaryColorChange?: (color: string) => void;
+  /** client = 2 modèles au choix ; admin = modèles + thèmes legacy */
+  variant?: 'client' | 'admin';
+}
+
+function TemplateCard({
+  selected,
+  label,
+  shortLabel,
+  description,
+  features,
+  demoPath,
+  preview,
+  onSelect,
+}: {
+  selected: boolean;
+  label: string;
+  shortLabel?: string;
+  description?: string;
+  features?: string[];
+  demoPath?: string;
+  preview: { gradient: string; accent: string; border: string };
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        'rounded-xl border p-4 text-left transition-all w-full',
+        selected ? `${preview.border} ring-2 ring-amber-400/30 bg-surface-muted/40` : 'border-border hover:border-zinc-600'
+      )}
+    >
+      <div className={cn('h-20 rounded-lg bg-gradient-to-br mb-3 relative overflow-hidden', preview.gradient)}>
+        <div className={cn('absolute bottom-3 left-3 h-2 w-10 rounded-full', preview.accent)} />
+        <div className="absolute bottom-3 left-3 ml-12 h-1.5 w-16 rounded-full bg-zinc-700/80" />
+        <div className="absolute top-3 right-3 h-1 w-8 rounded-full bg-white/20" />
+      </div>
+      <div className="space-y-1">
+        <span className={cn('text-sm font-semibold block', selected ? 'text-primary' : 'text-foreground')}>
+          {label}
+        </span>
+        {shortLabel && <span className="text-[11px] text-muted-foreground block">{shortLabel}</span>}
+        {description && <p className="text-xs text-muted-foreground leading-relaxed pt-1">{description}</p>}
+      </div>
+      {features && features.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1">
+          {features.slice(0, 4).map((f) => (
+            <li
+              key={f}
+              className="text-[10px] px-1.5 py-0.5 rounded-md bg-surface-muted border border-border text-muted-foreground"
+            >
+              {f}
+            </li>
+          ))}
+        </ul>
+      )}
+      {demoPath && (
+        <Link
+          href={demoPath}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="mt-3 inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+        >
+          Voir la démo <ExternalLink className="h-3 w-3" />
+        </Link>
+      )}
+    </button>
+  );
 }
 
 export function InvitationTemplatePicker({
@@ -28,41 +91,59 @@ export function InvitationTemplatePicker({
   onChange,
   primaryColor,
   onPrimaryColorChange,
+  variant = 'client',
 }: InvitationTemplatePickerProps) {
+  const current = getTemplateCatalogItem(value);
+  const showLegacy = variant === 'admin';
+  const legacySelected = LEGACY_TEMPLATE_CATALOG.some((t) => t.key === value);
+
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-zinc-200 font-medium text-sm">Style de l&apos;invitation</p>
-        <p className="text-muted-foreground text-xs mt-0.5">Choisissez le rendu de votre page publique.</p>
+        <p className="text-zinc-200 font-medium text-sm">Modèle d&apos;invitation</p>
+        <p className="text-muted-foreground text-xs mt-0.5">
+          {variant === 'client'
+            ? 'Choisissez l\'expérience proposée à vos invités.'
+            : 'Modèles clients ou thèmes legacy pour les anciennes invitations.'}
+        </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {TEMPLATE_OPTIONS.map((opt) => {
-          const preview = TEMPLATE_PREVIEW[opt.value];
-          const selected = value === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => onChange(opt.value)}
-              className={cn(
-                'rounded-xl border p-3 text-left transition-all',
-                selected ? `${preview.border} ring-2 ring-amber-400/30` : 'border-border hover:border-zinc-600'
-              )}
-            >
-              <div className={cn('h-14 rounded-lg bg-gradient-to-br mb-2 relative overflow-hidden', preview.gradient)}>
-                <div className={cn('absolute bottom-2 left-2 h-1.5 w-8 rounded-full', preview.accent)} />
-                <div className="absolute bottom-2 left-2 ml-10 h-1 w-12 rounded-full bg-zinc-700/80" />
-              </div>
-              <span className={cn('text-xs font-semibold', selected ? 'text-primary' : 'text-foreground')}>
-                {opt.label}
-              </span>
-            </button>
-          );
-        })}
+      <div className={cn('grid gap-3', variant === 'client' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2')}>
+        {CLIENT_TEMPLATE_CATALOG.map((item) => (
+          <TemplateCard
+            key={item.key}
+            selected={value === item.key}
+            label={item.label}
+            shortLabel={item.shortLabel}
+            description={item.description}
+            features={item.features}
+            demoPath={item.demoPath}
+            preview={item.preview}
+            onSelect={() => onChange(item.key)}
+          />
+        ))}
       </div>
 
-      {onPrimaryColorChange && (
+      {showLegacy && (
+        <details className="rounded-lg border border-border/60 bg-surface-muted/30 p-3" open={legacySelected}>
+          <summary className="text-xs font-medium text-muted-foreground cursor-pointer select-none">
+            Thèmes classiques (legacy)
+          </summary>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+            {LEGACY_TEMPLATE_CATALOG.map((item) => (
+              <TemplateCard
+                key={item.key}
+                selected={value === item.key}
+                label={item.label}
+                preview={item.preview}
+                onSelect={() => onChange(item.key)}
+              />
+            ))}
+          </div>
+        </details>
+      )}
+
+      {onPrimaryColorChange && current && !current.supportsScratch && (
         <div>
           <label className="text-muted-foreground text-xs block mb-1.5">Couleur d&apos;accent (optionnel)</label>
           <div className="flex items-center gap-3">

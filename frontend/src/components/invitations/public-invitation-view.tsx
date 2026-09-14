@@ -47,6 +47,18 @@ const TEMPLATE_STYLES: Record<string, { bg: string; accent: string; card: string
     card: 'border-stone-500/30 bg-stone-950/60',
     font: 'font-serif',
   },
+  'invitation-digitale': {
+    bg: 'bg-gradient-to-b from-stone-950 via-zinc-950 to-amber-950/30',
+    accent: 'text-amber-300',
+    card: 'border-amber-500/25 bg-black/50 backdrop-blur-sm',
+    font: 'font-serif',
+  },
+  'save-the-date': {
+    bg: 'bg-[#e8eefc]',
+    accent: 'text-[#33436b]',
+    card: 'border-[#7a89b0]/30 bg-[#eef2fb]',
+    font: 'font-serif',
+  },
 };
 
 interface RsvpPersonEntry {
@@ -61,9 +73,12 @@ function createPersonEntry(name = ''): RsvpPersonEntry {
 interface PublicInvitationViewProps {
   token: string;
   invitation: PublicInvitation;
+  /** Mode compact sous la carte save-the-date (sans hero plein écran) */
+  variant?: 'full' | 'embedded';
 }
 
-export function PublicInvitationView({ token, invitation }: PublicInvitationViewProps) {
+export function PublicInvitationView({ token, invitation, variant = 'full' }: PublicInvitationViewProps) {
+  const embedded = variant === 'embedded';
   const style = TEMPLATE_STYLES[invitation.templateKey] || TEMPLATE_STYLES.elegant;
   const primary = invitation.customization?.primaryColor;
 
@@ -254,8 +269,14 @@ export function PublicInvitationView({ token, invitation }: PublicInvitationView
   }
 
   return (
-    <div className={`min-h-screen ${style.bg} ${style.font} text-zinc-100`}>
-      {invitation.coverUrl && (
+    <div
+      className={
+        embedded
+          ? `std-rsvp-inner w-full ${style.font} text-[#33436b]`
+          : `min-h-screen ${style.bg} ${style.font} text-zinc-100`
+      }
+    >
+      {!embedded && invitation.coverUrl && (
         <div className="relative h-56 sm:h-72 md:h-96 w-full overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={invitation.coverUrl} alt="" className="w-full h-full object-cover opacity-90" />
@@ -263,29 +284,43 @@ export function PublicInvitationView({ token, invitation }: PublicInvitationView
         </div>
       )}
 
-      <div className="max-w-lg mx-auto px-4 sm:px-6 -mt-16 sm:-mt-20 relative z-10 pb-16 space-y-6">
-        <header className={`text-center p-8 rounded-3xl border ${style.card} shadow-2xl`}>
-          {invitation.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={invitation.logoUrl} alt="" className="h-12 mx-auto mb-4 object-contain" />
-          )}
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">Vous êtes cordialement invité(e)</p>
-          <h1
-            className={`text-3xl sm:text-4xl font-bold mb-2 ${style.accent}`}
-            style={primary ? { color: primary } : undefined}
-          >
-            {invitation.organizerNames}
-          </h1>
-          {invitation.eventTypeLabel && (
-            <p className="text-muted-foreground text-sm">{invitation.eventTypeLabel}</p>
-          )}
-          {invitation.description && (
-            <p className="text-foreground text-sm mt-4 leading-relaxed whitespace-pre-wrap">{invitation.description}</p>
-          )}
-          {practicalInfo.hashtag && (
-            <p className="text-primary/90 text-sm mt-3 font-medium">{practicalInfo.hashtag}</p>
-          )}
-        </header>
+      <div
+        className={
+          embedded
+            ? 'w-full space-y-4 pb-4'
+            : 'max-w-lg mx-auto px-4 sm:px-6 -mt-16 sm:-mt-20 relative z-10 pb-16 space-y-6'
+        }
+      >
+        {!embedded && (
+          <header className={`text-center p-8 rounded-3xl border ${style.card} shadow-2xl`}>
+            {invitation.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={invitation.logoUrl} alt="" className="h-12 mx-auto mb-4 object-contain" />
+            )}
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">Vous êtes cordialement invité(e)</p>
+            <h1
+              className={`text-3xl sm:text-4xl font-bold mb-2 ${style.accent}`}
+              style={primary ? { color: primary } : undefined}
+            >
+              {invitation.organizerNames}
+            </h1>
+            {invitation.eventTypeLabel && (
+              <p className="text-muted-foreground text-sm">{invitation.eventTypeLabel}</p>
+            )}
+            {invitation.description && (
+              <p className="text-foreground text-sm mt-4 leading-relaxed whitespace-pre-wrap">{invitation.description}</p>
+            )}
+            {practicalInfo.hashtag && (
+              <p className="text-primary/90 text-sm mt-3 font-medium">{practicalInfo.hashtag}</p>
+            )}
+          </header>
+        )}
+
+        {embedded && (
+          <p className="text-center text-[0.62rem] uppercase tracking-[0.35em] text-[#7a89b0] mb-2">
+            Vous êtes cordialement invité(e)
+          </p>
+        )}
 
         {practicalInfo.rsvpDeadline && (
           <div className={`p-4 rounded-2xl border ${style.card} flex items-center gap-3 text-sm`}>

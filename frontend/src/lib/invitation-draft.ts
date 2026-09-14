@@ -11,6 +11,7 @@ import {
   normalizePracticalInfo,
   normalizeServiceOptions,
 } from '@/lib/invitation-types';
+import { DEFAULT_CLIENT_TEMPLATE } from '@/lib/invitation-template-catalog';
 
 export const INVITATION_DRAFT_KEY = 'studio_invitation_draft';
 export const INVITATION_PENDING_SUBMIT_KEY = 'studio_invitation_pending_submit';
@@ -33,6 +34,10 @@ export interface InvitationDraft {
   program: InvitationProgramItem[];
   templateKey: InvitationTemplateKey;
   primaryColor: string;
+  /** Save the Date — photo sous la zone à gratter (optionnel). */
+  scratchImageUrl: string;
+  /** Save the Date — musique d'ambiance (optionnel). */
+  musicUrl: string;
   phoneRequired: boolean;
   practicalInfo: InvitationPracticalInfo;
   serviceOptions: InvitationServiceOptions;
@@ -53,8 +58,10 @@ export const EMPTY_INVITATION_DRAFT: InvitationDraft = {
   logoUrl: '',
   galleryUrls: [],
   program: [],
-  templateKey: 'elegant',
+  templateKey: DEFAULT_CLIENT_TEMPLATE,
   primaryColor: '',
+  scratchImageUrl: '',
+  musicUrl: '',
   phoneRequired: false,
   practicalInfo: createEmptyPracticalInfo(),
   serviceOptions: createDefaultServiceOptions(),
@@ -138,6 +145,8 @@ export function draftToSubscribePayload(draft: InvitationDraft) {
       serviceOptions: draft.serviceOptions,
       ...(practicalInfo ? { practicalInfo } : {}),
       ...(draft.primaryColor.trim() ? { primaryColor: draft.primaryColor.trim() } : {}),
+      ...(draft.scratchImageUrl.trim() ? { scratchImageUrl: draft.scratchImageUrl.trim() } : {}),
+      ...(draft.musicUrl.trim() ? { musicUrl: draft.musicUrl.trim() } : {}),
     },
   };
 }

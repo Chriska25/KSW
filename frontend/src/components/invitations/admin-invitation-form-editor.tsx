@@ -9,6 +9,7 @@ import type { ElectronicInvitation, InvitationEventType, InvitationProgramItem, 
 import {
   EVENT_TYPE_OPTIONS,
   createDefaultServiceOptions,
+  isSaveTheDateTemplate,
   normalizePracticalInfo,
   normalizeServiceOptions,
 } from '@/lib/invitation-types';
@@ -38,6 +39,8 @@ interface FormState {
   program: InvitationProgramItem[];
   templateKey: InvitationTemplateKey;
   primaryColor: string;
+  scratchImageUrl: string;
+  musicUrl: string;
   phoneRequired: boolean;
   practicalInfo: InvitationPracticalInfo;
   serviceOptions: InvitationServiceOptions;
@@ -58,6 +61,8 @@ function invitationToFormState(inv: ElectronicInvitation): FormState {
     program: inv.program || [],
     templateKey: inv.templateKey || 'elegant',
     primaryColor: inv.customization?.primaryColor || '',
+    scratchImageUrl: inv.customization?.scratchImageUrl || '',
+    musicUrl: inv.customization?.musicUrl || '',
     phoneRequired: Boolean(inv.phoneRequired),
     practicalInfo: normalizePracticalInfo(inv.customization?.practicalInfo),
     serviceOptions: normalizeServiceOptions(inv.customization?.serviceOptions ?? createDefaultServiceOptions()),
@@ -101,6 +106,8 @@ function formStateToPatch(state: FormState): Partial<ElectronicInvitation> {
       serviceOptions: state.serviceOptions,
       ...(practicalInfo ? { practicalInfo } : {}),
       ...(state.primaryColor.trim() ? { primaryColor: state.primaryColor.trim() } : {}),
+      ...(state.scratchImageUrl.trim() ? { scratchImageUrl: state.scratchImageUrl.trim() } : {}),
+      ...(state.musicUrl.trim() ? { musicUrl: state.musicUrl.trim() } : {}),
     },
   };
 }
@@ -228,13 +235,40 @@ export function AdminInvitationFormEditor({
             </div>
           </Section>
 
-          <Section title="Style visuel">
+          <Section title="Modèle d'invitation">
             <InvitationTemplatePicker
+              variant="admin"
               value={form.templateKey}
               onChange={(templateKey) => patch({ templateKey })}
               primaryColor={form.primaryColor || '#d4af37'}
               onPrimaryColorChange={(primaryColor) => patch({ primaryColor })}
             />
+            {isSaveTheDateTemplate(form.templateKey) && (
+              <div className="mt-4 space-y-3 rounded-lg border border-[#7a89b0]/30 bg-[#eef2fb]/50 p-4">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Options du modèle <strong className="text-foreground">Save the Date</strong> (enveloppe + carte à gratter).
+                </p>
+                <Field label="Photo sous la zone à gratter (URL, optionnel)">
+                  <Input
+                    value={form.scratchImageUrl}
+                    onChange={(e) => patch({ scratchImageUrl: e.target.value })}
+                    placeholder="https://… ou laisser vide pour utiliser la couverture"
+                    className="bg-surface-muted text-xs"
+                  />
+                </Field>
+                <Field label="Musique d'ambiance (URL MP3/M4A, HTTPS)">
+                  <Input
+                    value={form.musicUrl}
+                    onChange={(e) => patch({ musicUrl: e.target.value })}
+                    placeholder="https://votre-cdn.com/musique-mariage.mp3"
+                    className="bg-surface-muted text-xs"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1.5">
+                    L&apos;invité active la lecture via l&apos;icône volume (lecture au clic, boucle douce).
+                  </p>
+                </Field>
+              </div>
+            )}
           </Section>
 
           <Section title="Infos pratiques & RSVP">

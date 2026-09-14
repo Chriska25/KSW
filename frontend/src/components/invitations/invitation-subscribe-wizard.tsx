@@ -30,7 +30,8 @@ import {
   InvitationPracticalFields,
   summarizePracticalInfo,
 } from '@/components/invitations/invitation-practical-fields';
-import { TEMPLATE_OPTIONS } from '@/lib/invitation-types';
+import { isSaveTheDateTemplate } from '@/lib/invitation-types';
+import { getTemplateCatalogItem } from '@/lib/invitation-template-catalog';
 import {
   subscribeInvitationService,
   uploadInvitationImageForSession,
@@ -293,13 +294,31 @@ export function InvitationSubscribeWizard({
                 }
               />
 
-              <div className="pt-4 border-t border-border">
+              <div className="pt-4 border-t border-border space-y-4">
                 <InvitationTemplatePicker
+                  variant="client"
                   value={draft.templateKey}
                   onChange={(templateKey) => patchDraft({ templateKey })}
                   primaryColor={draft.primaryColor || '#d4af37'}
                   onPrimaryColorChange={(primaryColor) => patchDraft({ primaryColor })}
                 />
+                {isSaveTheDateTemplate(draft.templateKey) && (
+                  <div className="space-y-3 rounded-lg border border-[#7a89b0]/30 bg-[#eef2fb]/20 p-4">
+                    <p className="text-xs text-muted-foreground">
+                      Options <strong className="text-foreground">Save the Date</strong> — vous pourrez les affiner avec le studio.
+                    </p>
+                    <Field
+                      label="Musique d'ambiance (URL MP3, optionnel)"
+                      value={draft.musicUrl}
+                      onChange={(v) => patchDraft({ musicUrl: v })}
+                    />
+                    <Field
+                      label="Photo sous la zone à gratter (URL, optionnel)"
+                      value={draft.scratchImageUrl}
+                      onChange={(v) => patchDraft({ scratchImageUrl: v })}
+                    />
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -348,10 +367,10 @@ export function InvitationSubscribeWizard({
                 <RecapRow label="Programme" value={summarizeProgram(draft.program)} />
               )}
               <RecapRow
-                label="Style"
-                value={`${TEMPLATE_OPTIONS.find((t) => t.value === draft.templateKey)?.label || draft.templateKey}${
+                label="Modèle"
+                value={`${getTemplateCatalogItem(draft.templateKey)?.label || draft.templateKey}${
                   draft.primaryColor ? ` · accent ${draft.primaryColor}` : ''
-                }`}
+                }${draft.musicUrl ? ' · musique' : ''}`}
               />
               <RecapRow
                 label="Infos pratiques"

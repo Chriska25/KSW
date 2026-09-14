@@ -32,7 +32,16 @@ INVITATION_STATUSES = {
     "completed": "Terminée",
 }
 
-TEMPLATE_KEYS = ("elegant", "modern", "minimal", "romantic", "premium", "classic")
+TEMPLATE_KEYS = (
+    "save-the-date",
+    "invitation-digitale",
+    "elegant",
+    "modern",
+    "minimal",
+    "romantic",
+    "premium",
+    "classic",
+)
 
 GUEST_RESPONSES = ("yes", "no", "maybe")
 

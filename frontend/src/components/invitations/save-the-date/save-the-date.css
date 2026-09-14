@@ -1,0 +1,488 @@
+/* Save the Date — enveloppe luxe + carte */
+
+.std-root {
+  --std-bg: #e8eefc;
+  --std-card: #eef2fb;
+  --std-deep: #dce6fb;
+  --std-navy: #33436b;
+  --std-navy-mid: #4a5b85;
+  --std-muted: #7a89b0;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--std-bg);
+  color: var(--std-navy);
+  font-family: var(--font-std-sans, system-ui, sans-serif);
+  box-sizing: border-box;
+}
+
+.std-root--loading {
+  min-height: 100dvh;
+}
+
+.std-main {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 100dvh;
+  padding: 0 1rem;
+  box-sizing: border-box;
+}
+
+.std-serif {
+  font-family: var(--font-std-serif, Georgia, 'Times New Roman', serif);
+}
+
+/* ── Enveloppe ── */
+.std-envelope-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--std-bg);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.std-envelope-scene.std-envelope-exit {
+  opacity: 0;
+  transform: translateY(-12%);
+  pointer-events: none;
+}
+
+.std-envelope-wrap {
+  perspective: 900px;
+  width: min(280px, 78vw);
+  aspect-ratio: 1.35;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.std-envelope {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.std-envelope-back {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #d4dff5 0%, #c5d4f0 100%);
+  border-radius: 4px;
+  box-shadow:
+    0 18px 40px rgba(51, 67, 107, 0.12),
+    0 4px 12px rgba(51, 67, 107, 0.08);
+}
+
+.std-envelope-body {
+  position: absolute;
+  inset: 8% 0 0;
+  background: linear-gradient(180deg, #e2eaf8 0%, #d8e3f6 100%);
+  border-radius: 2px 2px 4px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.std-envelope-body::before,
+.std-envelope-body::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 55%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), transparent);
+}
+
+.std-envelope-body::before {
+  left: 0;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.std-envelope-body::after {
+  right: 0;
+  clip-path: polygon(100% 0, 0 100%, 100% 100%);
+}
+
+.std-envelope-initials {
+  font-family: var(--font-std-serif, Georgia, serif);
+  font-style: italic;
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(51, 67, 107, 0.2);
+  letter-spacing: 0.05em;
+  z-index: 2;
+}
+
+.std-envelope-flap {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  right: 0;
+  height: 52%;
+  background: linear-gradient(160deg, #c8d8f2 0%, #b8cae8 100%);
+  clip-path: polygon(0 0, 50% 100%, 100% 0);
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  transition: transform 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 3;
+  box-shadow: 0 6px 16px rgba(51, 67, 107, 0.1);
+}
+
+.std-envelope-flap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), transparent 60%);
+  clip-path: inherit;
+}
+
+.std-envelope-wrap.std-opening .std-envelope-flap {
+  transform: rotateX(-180deg);
+}
+
+.std-tap-hint {
+  margin-top: 2.5rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--std-muted);
+  animation: std-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes std-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ── Carte ── */
+.std-card-scene {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 0 2rem;
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.34, 1.4, 0.64, 1);
+  box-sizing: border-box;
+}
+
+.std-card-scene.std-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.std-card {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  background: var(--std-card);
+  border-radius: 6px;
+  box-shadow:
+    0 20px 50px rgba(51, 67, 107, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  padding: 1.75rem 1.25rem 2rem;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.std-card-frame {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(122, 137, 176, 0.35);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.std-card-frame::before,
+.std-card-frame::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(122, 137, 176, 0.5);
+  border-style: solid;
+}
+
+.std-card-frame::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.std-card-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+.std-card-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  min-height: 1.5rem;
+}
+
+.std-lang-toggle {
+  display: flex;
+  gap: 0.35rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--std-muted);
+}
+
+.std-lang-toggle button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.std-lang-toggle button.std-active {
+  opacity: 1;
+  color: var(--std-navy);
+  font-weight: 600;
+}
+
+.std-icon-btn {
+  background: none;
+  border: none;
+  color: var(--std-muted);
+  cursor: pointer;
+  padding: 0.25rem;
+  opacity: 0.7;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.std-icon-btn--active {
+  color: var(--std-navy);
+  opacity: 1;
+}
+
+.std-icon-btn--disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.std-reveal-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  text-align: center;
+}
+
+.std-reveal-item.std-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.std-eyebrow {
+  font-size: 0.62rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--std-muted);
+  margin-bottom: 0.75rem;
+}
+
+.std-couple-title {
+  font-family: var(--font-std-serif, Georgia, serif);
+  font-style: italic;
+  font-size: clamp(1.65rem, 5.5vw, 2rem);
+  color: var(--std-navy);
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+
+.std-date-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--std-navy-mid);
+  margin-bottom: 1.5rem;
+}
+
+/* Scratch */
+.std-scratch-wrap {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 1.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(51, 67, 107, 0.12);
+}
+
+.std-scratch-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(100%) contrast(1.05);
+}
+
+.std-scratch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 50%;
+}
+
+.std-scratch-canvas.std-fade-out {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+/* Countdown */
+.std-countdown {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  max-width: 280px;
+  margin: 0 auto 1.75rem;
+  text-align: center;
+}
+
+.std-countdown > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.std-countdown-num {
+  font-family: var(--font-std-serif, Georgia, serif);
+  font-size: clamp(1.5rem, 5vw, 1.85rem);
+  color: var(--std-navy);
+  line-height: 1;
+}
+
+.std-countdown-label {
+  font-size: 0.55rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--std-muted);
+  margin-top: 0.35rem;
+}
+
+.std-cta {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.75rem 1.75rem;
+  background: var(--std-navy);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.std-cta:hover {
+  background: var(--std-navy-mid);
+}
+
+.std-cta:active {
+  transform: scale(0.98);
+}
+
+.std-footer {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 0.6rem;
+  font-style: italic;
+  color: var(--std-muted);
+  opacity: 0.75;
+}
+
+.std-rsvp-link {
+  display: block;
+  margin: 1.25rem auto 0;
+  background: none;
+  border: none;
+  font-size: 0.62rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--std-navy-mid);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.std-rsvp-section {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 0 3rem;
+  animation: std-fade-up 0.6s ease;
+  box-sizing: border-box;
+}
+
+.std-rsvp-divider {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(122, 137, 176, 0.25);
+}
+
+/* RSVP intégré — aligné sur la carte save-the-date */
+.std-rsvp-section .std-rsvp-inner header,
+.std-rsvp-section .std-rsvp-inner section,
+.std-rsvp-section .std-rsvp-inner > div {
+  border-radius: 6px !important;
+}
+
+.std-rsvp-section .std-rsvp-inner {
+  width: 100%;
+}
+
+.std-rsvp-section .std-rsvp-inner .text-muted-foreground {
+  color: var(--std-muted) !important;
+}
+
+.std-rsvp-section .std-rsvp-inner .text-foreground {
+  color: var(--std-navy) !important;
+}
+
+@keyframes std-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
